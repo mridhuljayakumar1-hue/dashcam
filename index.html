@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Old Phone Dashcam</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171c;--mu:#667085;--bd:#d9dde3;--ac:#d92d20;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1114;--card:#1a1d22;--tx:#eceef2;--mu:#98a2b3;--bd:#2d323a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1114;--card:#1a1d22;--tx:#eceef2;--mu:#98a2b3;--bd:#2d323a;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:#000;color:var(--tx);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,select,input,textarea{font:inherit;color:var(--tx);background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px 10px}
+button{cursor:pointer}button.pri{background:var(--ac);border-color:var(--ac);color:#fff;font-weight:600}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.cams{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:2px;min-height:0}
+@media(orientation:portrait){.cams{grid-template-columns:1fr;grid-template-rows:1fr 1fr}#rot{display:block!important}}
+.cam{position:relative;min-height:0;background:#111}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tag{position:absolute;left:8px;top:8px;font-size:12px;color:#fff;background:rgba(0,0,0,.55);padding:2px 8px;border-radius:99px}
+.bar{display:flex;gap:6px;align-items:center;padding:6px;background:#000;flex-wrap:wrap}
+.bar button{background:#22262d;color:#fff;border-color:#333}.bar button.pri{background:var(--ac)}
+.st{color:#ddd;font-size:13px;flex:1;min-width:90px}.st.on{color:#ff6b5e;font-weight:700}
+#rot{display:none;background:#b54708;color:#fff;text-align:center;padding:4px;font-size:13px}
+.ov{position:fixed;inset:0;background:var(--bg);color:var(--tx);overflow:auto;padding:12px;padding-top:calc(12px + env(safe-area-inset-top,0px))}
+#gate{display:flex;align-items:center;justify-content:center;z-index:20}
+#gate .box{max-width:460px;text-align:center}
+#gate button{display:block;width:100%;margin:8px 0;padding:12px}
+.mu{color:var(--mu);font-size:13px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:10px 0}
+.tabs{display:flex;gap:6px;margin-bottom:8px}.tabs button{flex:1}.tabs .act{border-color:var(--tx);font-weight:600}
+label{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0}
+textarea{width:100%;height:64px;font-size:11px;word-break:break-all}
+.clip{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--bd)}
+.clip:last-child{border:0}.clip .b{display:flex;gap:4px}.clip button{padding:5px 8px;font-size:13px}
+#player,#views video{width:100%;max-height:50vh;background:#000;border-radius:6px;margin-top:8px}
+#dim{position:fixed;inset:0;background:#000;color:#555;display:none;align-items:center;justify-content:center;flex-direction:column;z-index:30}
+#dim.show{display:flex}[hidden]{display:none!important}
+</style></head><body>
+
+<div id="app">
+ <div id="rot">Turn the phone sideways for the best view</div>
+ <div class="cams">
+  <div class="cam"><video id="v0" muted playsinline autoplay></video><span class="tag" id="t0">Camera 1 · off</span></div>
+  <div class="cam"><video id="v1" muted playsinline autoplay></video><span class="tag" id="t1">Camera 2 · off</span></div>
+ </div>
+ <div class="bar">
+  <span class="st" id="st">Idle</span>
+  <button class="pri" id="go">● Record</button><button id="lock">🔒 Lock</button><button id="dimBtn">🌙 Dim</button><button id="menu">☰ Menu</button>
+ </div>
+</div>
+
+<div id="gate" class="ov"><div class="box">
+ <div style="font-size:44px">🚗</div>
+ <h2 style="margin:6px 0">Dashcam</h2>
+ <p class="mu">This page needs your permission before it opens the front and rear cameras. Nothing is opened until you tap below. The camera and recordings stay on this phone.</p>
+ <button class="pri" id="allow">Allow cameras and start</button>
+ <button id="demo">Try demo (no camera used)</button>
+ <p class="mu" id="cd"></p><button id="cdx" hidden>Cancel auto-start</button>
+</div></div>
+
+<div id="panel" class="ov" hidden style="z-index:10">
+ <div class="tabs"><button data-p="clips" class="act">Clips</button><button data-p="live">Live view</button><button data-p="set">Settings</button><button id="close">✕</button></div>
+ <div id="p-clips"><div class="card mu" id="info"></div><div class="card" id="list"></div><video id="player" controls playsinline hidden></video></div>
+ <div id="p-live" hidden>
+  <div class="card"><b>Send (dashcam phone)</b><p class="mu">Both phones on the same hotspot or Wi‑Fi. Start recording first, then create a code and send it to the viewer phone.</p>
+   <button id="mkOffer">1. Create code</button><textarea id="offerOut" readonly></textarea><button id="cpOffer">Copy code</button>
+   <p class="mu">2. Paste the reply from the viewer:</p><textarea id="ansIn"></textarea><button id="applyAns">3. Connect</button></div>
+  <div class="card"><b>View (your phone)</b><textarea id="offerIn" placeholder="Paste code from dashcam"></textarea><button id="mkAns">Create reply</button><textarea id="ansOut" readonly></textarea><button id="cpAns">Copy reply</button><div id="views"></div></div>
+  <p class="mu" id="lmsg"></p>
+ </div>
+ <div id="p-set" hidden>
+  <div class="card">
+   <label>Camera 1<select id="s0"></select></label>
+   <label>Camera 2<select id="s1"></select></label>
+   <label>Clip length<select id="seg"><option value="60000">1 min</option><option value="180000">3 min</option><option value="300000">5 min</option></select></label>
+   <label>Max storage (MB)<input id="cap" type="number" value="1500" min="100" step="100" style="width:100px"></label>
+   <label>Crash sensitivity<select id="sens"><option value="0.8">High</option><option value="1.5">Medium</option><option value="3">Low</option></select></label>
+   <label>Record sound (camera 1)<input id="mic" type="checkbox"></label>
+   <label>Auto-start when opened<input id="auto" type="checkbox"></label>
+  </div>
+  <div class="card"><b>Start with the car ignition</b>
+   <p class="mu">A web page can’t detect the ignition itself, but your phone can. When the phone is plugged into the car charger (it gets power when the ignition is on), an automation app opens this page:</p>
+   <p class="mu">1. Install <b>MacroDroid</b>, <b>Tasker</b> or use Samsung <b>Modes and Routines</b>.<br>2. Trigger: “Power connected” (or “Car Bluetooth connected”).<br>3. Actions: open this page’s link in Chrome, and turn on the phone’s hotspot or Wi‑Fi if you want.<br>4. Turn on “Auto-start when opened” above. After you have allowed the cameras once, it starts by itself after a 5 second countdown.<br>5. Chrome menu → “Add to Home screen” makes it open full screen like an app. Turn on auto-rotate or lock the phone sideways.</p>
+  </div>
+ </div>
+</div>
+
+<div id="dim"><div>● REC</div><div class="mu">Tap anywhere to wake</div></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+let running=false,demo=false,wl=null,lastLock=0,t0=0,tick=null;
+const slots=[0,1].map(i=>({i,sel:$('#s'+i),video:$('#v'+i),tag:$('#t'+i),stream:null,dt:null,rec:null,tm:null,locked:false,start:0}));
+const say=t=>$('#st').textContent=t;
+
+/* storage */
+const dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('dashcam',1);r.onupgradeneeded=()=>r.result.createObjectStore('clips',{keyPath:'id',autoIncrement:true});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(m,fn)=>dbp.then(d=>new Promise((res,rej)=>{const t=d.transaction('clips',m),r=fn(t.objectStore('clips'));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error)}));
+const put=c=>tx('readwrite',s=>s.put(c)),all=()=>tx('readonly',s=>s.getAll()),del=id=>tx('readwrite',s=>s.delete(id)),get=id=>tx('readonly',s=>s.get(id));
+async function prune(){const l=await all();let tot=l.reduce((a,c)=>a+c.size,0);const cap=(+$('#cap').value||1500)*1e6;const old=l.filter(c=>!c.locked).sort((a,b)=>a.ts-b.ts);while(tot>cap&&old.length){const c=old.shift();await del(c.id);tot-=c.size}}
+
+/* settings */
+['seg','cap','sens'].forEach(k=>{const v=LS('dc_'+k);if(v)$('#'+k).value=v;$('#'+k).onchange=()=>LS('dc_'+k,$('#'+k).value)});
+$('#auto').checked=LS('dc_auto')==='1';$('#auto').onchange=()=>LS('dc_auto',$('#auto').checked?'1':'0');
+$('#mic').checked=LS('dc_mic')==='1';$('#mic').onchange=()=>{LS('dc_mic',$('#mic').checked?'1':'0');if(!running)openStream(0)};
+
+/* demo cameras: canvas animations so everything can be tried without a camera */
+function demoStream(i){
+ const c=document.createElement('canvas');c.width=640;c.height=360;const x=c.getContext('2d');let t=0;
+ const s=slots[i];
+ s.dt=setInterval(()=>{t++;
+  x.fillStyle=i?'#40506e':'#4a7fa8';x.fillRect(0,0,640,150);
+  x.fillStyle='#2a2d33';x.fillRect(0,150,640,210);
+  x.fillStyle='#3a3f47';x.beginPath();x.moveTo(260,150);x.lineTo(380,150);x.lineTo(560,360);x.lineTo(80,360);x.fill();
+  x.fillStyle='#e8e8e8';for(let k=0;k<6;k++){const y=150+(((k*40+t*(i?-5:5))%240)+240)%240,w=2+(y-150)/30;x.fillRect(320-w/2,y,w,12+(y-150)/12)}
+  x.fillStyle=i?'#d92d20':'#f0b429';const cx=320+Math.sin(t/25)*60;x.fillRect(cx-22,175,44,24);
+  x.fillStyle='#fff';x.font='bold 20px sans-serif';x.fillText(i?'DEMO · REAR':'DEMO · FRONT',14,32);
+  x.font='16px sans-serif';x.fillText(new Date().toLocaleString(),14,346)},40);
+ return c.captureStream(25);
+}
+
+/* cameras */
+async function initCams(){
+ let devs=[];
+ if(demo){slots.forEach(s=>s.sel.innerHTML='<option value="demo">Demo '+(s.i?'rear':'front')+'</option>')}
+ else{
+  try{(await navigator.mediaDevices.getUserMedia({video:true})).getTracks().forEach(t=>t.stop())}
+  catch(e){say('Camera blocked ('+e.name+'). Allow it, or open this page in its own tab.');return false}
+  devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+  slots.forEach(s=>{s.sel.innerHTML='<option value="">Off</option>'+devs.map((d,n)=>`<option value="${d.deviceId}">${d.label||'Camera '+(n+1)}</option>`).join('');s.sel.onchange=()=>openStream(s.i)});
+  const back=devs.find(d=>/back|rear|environment/i.test(d.label))||devs[0];
+  const front=devs.find(d=>/front|user/i.test(d.label)&&d!==back)||devs.find(d=>d!==back);
+  if(back)slots[0].sel.value=back.deviceId;if(front)slots[1].sel.value=front.deviceId;
+ }
+ await openStream(0);await openStream(1);return true;
+}
+function closeStream(s){clearInterval(s.dt);if(s.stream){s.stream.getTracks().forEach(t=>t.stop());s.stream=null}s.video.srcObject=null;s.tag.textContent='Camera '+(s.i+1)+' · off'}
+async function openStream(i){
+ const s=slots[i];if(running)return;closeStream(s);if(!s.sel.value)return;
+ try{
+  s.stream=demo?demoStream(i):await navigator.mediaDevices.getUserMedia({video:{deviceId:{exact:s.sel.value},width:{ideal:1280},height:{ideal:720}},audio:i===0&&$('#mic').checked});
+  s.video.srcObject=s.stream;s.tag.textContent=(i?'Rear / cam 2':'Front / cam 1')+(demo?' · demo':'');
+ }catch(e){s.sel.value='';say(e.name==='NotReadableError'?'This phone can’t run two cameras at once. Camera 1 only.':'Camera '+(i+1)+' error: '+e.name)}
+}
+
+/* recording */
+const MT=['video/mp4;codecs=avc1','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm','video/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'';
+function seg(i){
+ const s=slots[i];if(!running||!s.stream)return;const ch=[];let rec;
+ try{rec=new MediaRecorder(s.stream,{mimeType:MT||undefined,videoBitsPerSecond:2500000})}catch(e){say('Recording unsupported: '+e.name);return}
+ s.rec=rec;s.locked=false;s.start=Date.now();
+ rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ rec.onstop=async()=>{clearTimeout(s.tm);const L=s.locked,S=s.start;if(running)seg(i);const blob=new Blob(ch,{type:rec.mimeType});
+  if(blob.size){try{await put({cam:i+1,ts:S,locked:L,size:blob.size,blob,type:rec.mimeType,demo});await prune()}catch(e){say('Save failed ('+e.name+'). Storage full?')}}};
+ rec.start(1000);s.tm=setTimeout(()=>rec.state!=='inactive'&&rec.stop(),+$('#seg').value);
+}
+async function wake(){try{wl=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(running&&!document.hidden)wake()});
+async function start(){
+ if(!slots.some(s=>s.stream)){say('No camera is active.');return}
+ if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission){try{await DeviceMotionEvent.requestPermission()}catch(e){}}
+ running=true;t0=Date.now();slots.forEach(s=>seg(s.i));wake();
+ $('#go').textContent='■ Stop';$('#st').className='st on';
+ tick=setInterval(()=>{const d=Math.floor((Date.now()-t0)/1000);say('● REC '+String(Math.floor(d/3600)).padStart(2,'0')+':'+String(Math.floor(d/60)%60).padStart(2,'0')+':'+String(d%60).padStart(2,'0'))},500);
+}
+function stop(){running=false;clearInterval(tick);slots.forEach(s=>{clearTimeout(s.tm);if(s.rec&&s.rec.state!=='inactive')s.rec.stop()});try{wl&&wl.release()}catch(e){}
+ $('#go').textContent='● Record';$('#st').className='st';say('Stopped')}
+$('#go').onclick=()=>running?stop():start();
+function lockNow(){slots.forEach(s=>{if(s.rec&&s.rec.state==='recording')s.locked=true});const o=$('#st').textContent;say('🔒 Clip locked');setTimeout(()=>{if(running)say('● REC')},1500)}
+$('#lock').onclick=()=>running?lockNow():say('Start recording first');
+addEventListener('devicemotion',e=>{const a=e.accelerationIncludingGravity;if(!a||!running||demo)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0)/9.81;
+ if(Math.abs(m-1)>+$('#sens').value&&Date.now()-lastLock>5000){lastLock=Date.now();lockNow()}});
+$('#dimBtn').onclick=()=>$('#dim').classList.add('show');$('#dim').onclick=()=>$('#dim').classList.remove('show');
+
+/* start flow: only after permission or a tap */
+async function fs(){try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}}
+async function begin(isDemo){clearInterval(cdT);demo=isDemo;$('#gate').hidden=true;fs();if(await initCams())start()}
+$('#allow').onclick=()=>begin(false);$('#demo').onclick=()=>begin(true);
+let cdT;
+async function boot(){
+ if(!navigator.mediaDevices||!window.MediaRecorder){$('#cd').textContent='This browser can’t record video. Use Chrome on Android.';$('#allow').disabled=true;return}
+ let ok=false;try{ok=(await navigator.permissions.query({name:'camera'})).state==='granted'}catch(e){}
+ if(LS('dc_auto')==='1'&&ok){let n=5;$('#cdx').hidden=false;$('#cdx').onclick=()=>{clearInterval(cdT);$('#cd').textContent='';$('#cdx').hidden=true};
+  const f=()=>{$('#cd').textContent='Auto-starting in '+n+'…';if(n--<=0){clearInterval(cdT);$('#cdx').hidden=true;begin(false)}};f();cdT=setInterval(f,1000)}
+}
+boot();
+
+/* menu, clips */
+$('#menu').onclick=()=>{$('#panel').hidden=false;refresh()};$('#close').onclick=()=>$('#panel').hidden=true;
+document.querySelectorAll('.tabs [data-p]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs [data-p]').forEach(x=>x.classList.toggle('act',x===b));['clips','live','set'].forEach(k=>$('#p-'+k).hidden=k!==b.dataset.p);if(b.dataset.p==='clips')refresh()});
+const fmt=b=>(b/1e6).toFixed(1)+' MB';
+async function refresh(){
+ const l=(await all().catch(()=>[])).sort((a,b)=>b.ts-a.ts);const tot=l.reduce((a,c)=>a+c.size,0);let q='';
+ try{const e=await navigator.storage.estimate();q=' · device free ≈ '+fmt(e.quota-e.usage)}catch(e){}
+ $('#info').textContent=l.length+' clips · '+fmt(tot)+' used'+q;
+ $('#list').innerHTML=l.length?l.map(c=>`<div class="clip"><div>${c.locked?'🔒 ':''}Cam ${c.cam}${c.demo?' (demo)':''} · ${new Date(c.ts).toLocaleString()}<div class="mu">${fmt(c.size)}</div></div><div class="b"><button data-a="play" data-id="${c.id}">▶</button><button data-a="lock" data-id="${c.id}">${c.locked?'Unlock':'Lock'}</button><button data-a="save" data-id="${c.id}">Save</button><button data-a="del" data-id="${c.id}">✕</button></div></div>`).join(''):'<span class="mu">No clips yet. Clips appear after the first segment ends or you stop recording.</span>';
+}
+$('#list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const id=+b.dataset.id,c=await get(id);if(!c)return;
+ if(b.dataset.a==='play'){const p=$('#player');p.hidden=false;p.src=URL.createObjectURL(c.blob);p.play().catch(()=>{})}
+ if(b.dataset.a==='lock'){c.locked=!c.locked;await put(c)}
+ if(b.dataset.a==='del')await del(id);
+ if(b.dataset.a==='save'){const ext=c.type.includes('mp4')?'mp4':'webm',f=new File([c.blob],'dashcam-cam'+c.cam+'-'+new Date(c.ts).toISOString().replace(/[:.]/g,'-')+'.'+ext,{type:c.type});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]})}catch(e){}}else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click()}}
+ refresh()};
+
+/* live view: manual WebRTC pairing, no server */
+let pc;const ice=p=>new Promise(r=>{if(p.iceGatheringState==='complete')return r();const f=()=>{if(p.iceGatheringState==='complete'){p.removeEventListener('icegatheringstatechange',f);r()}};p.addEventListener('icegatheringstatechange',f);setTimeout(r,4000)});
+const enc=d=>btoa(JSON.stringify(d)),dec=t=>JSON.parse(atob(t.trim())),lm=t=>$('#lmsg').textContent=t;
+$('#mkOffer').onclick=async()=>{try{if(!slots.some(s=>s.stream))return lm('Start the cameras first.');
+ pc=new RTCPeerConnection({iceServers:[]});slots.forEach(s=>s.stream&&s.stream.getVideoTracks().forEach(t=>pc.addTrack(t,s.stream)));
+ pc.onconnectionstatechange=()=>lm('Connection: '+pc.connectionState);await pc.setLocalDescription(await pc.createOffer());await ice(pc);
+ $('#offerOut').value=enc(pc.localDescription);lm('Code ready.')}catch(e){lm('Error: '+e.message)}};
+$('#applyAns').onclick=async()=>{try{await pc.setRemoteDescription(dec($('#ansIn').value));lm('Connecting…')}catch(e){lm('Invalid reply code.')}};
+$('#mkAns').onclick=async()=>{try{const p=new RTCPeerConnection({iceServers:[]});
+ p.ontrack=e=>{const st=e.streams[0];let v=document.getElementById('v_'+st.id);if(!v){v=document.createElement('video');v.id='v_'+st.id;v.autoplay=true;v.muted=true;v.playsInline=true;v.controls=true;$('#views').appendChild(v)}v.srcObject=st};
+ p.onconnectionstatechange=()=>lm('Connection: '+p.connectionState);
+ await p.setRemoteDescription(dec($('#offerIn').value));await p.setLocalDescription(await p.createAnswer());await ice(p);$('#ansOut').value=enc(p.localDescription);lm('Reply ready. Send it back.')}catch(e){lm('Error: '+e.message)}};
+const cp=(a,b)=>$(a).onclick=()=>navigator.clipboard.writeText($(b).value).then(()=>lm('Copied.'),()=>{$(b).select();lm('Select and copy manually.')});
+cp('#cpOffer','#offerOut');cp('#cpAns','#ansOut');
+</script></body></html>
